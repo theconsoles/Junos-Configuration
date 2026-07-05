@@ -1,0 +1,52 @@
+==optional virtual chassis==
+set virtual-chassis preprovisioned
+set virtual-chassis member 0 serial-number SN-BOX-A role routing-engine
+set virtual-chassis member 1 serial-number SN-BOX-B role routing-engine
+set virtual-chassis no-split-detection
+set chassis redundancy graceful-switchover
+set routing-options nonstop-routing
+set system commit synchronize
+set protocols layer2-control nonstop-bridging
+
+=initial=
+set system phone-home server https://redirect.juniper.net
+set system phone-home rfc-compliant
+set system services netconf ssh
+set system services netconf rfc-compliant
+set system services netconf yang-compliant
+
+==logical interface aggregate==
+set chassis aggregated-devices ethernet device-count 5
+
+=dns=
+set system name-server x.x.x.x
+
+=optional dhcp=
+set system services dhcp-local-server group VLAN-100 interface irb.100
+set access address-assignment pool VLAN-100 family inet network x.x.x.x.0/24
+set access address-assignment pool VLAN-100 family inet range VLAN-100 low x.x.x.x
+set access address-assignment pool VLAN-100 family inet range VLAN-100 high x.x.x.x
+set access address-assignment pool VLAN-100 family inet dhcp-attributes name-server x.x.x.x
+set access address-assignment pool VLAN-100 family inet dhcp-attributes router x.x.x.x
+
+=vlan=
+set vlans VLAN-MANAJEMEN vlan-id 100
+set vlans VLAN-MANAJEMEN l3-interface irb.100
+
+=ip gateway manajemen==
+set interfaces irb unit 100 description IP-VLAN-MANAJEMEN
+set interfaces irb unit 100 family inet address x.x.x.x/24
+
+=optional static routing=
+set routing-options static route 0.0.0.0/0 next-hop x.x.x.x
+
+=uplink interkoneksi=
+set interfaces xe-0/2/0 description "uplink 1"
+set interfaces xe-0/2/1 ether-options 802.3ad ae0
+set interfaces xe-1/2/0 description "uplink 2"
+set interfaces xe-1/2/1 ether-options 802.3ad ae0
+set interfaces ae0 description "gateway"
+set interfaces ae0 aggregated-ether-options lacp active
+set interfaces ae0 aggregated-ether-options minimum-links 1
+set interfaces ae0 unit 0 family ethernet-switching interface-mode trunk
+set interfaces ae0 unit 0 family ethernet-switching vlan members VLAN-MANAJEMEN
